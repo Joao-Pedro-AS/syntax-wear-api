@@ -13,5 +13,14 @@ export const errorHandler = (
     });
   }
 
-  return reply.status(500).send({ message: "Erro interno do servidor" });
+  if (error.code === "FST_ERR_VALIDATION") {
+    return reply.status(400).send({
+      message: "Erro na validação (fastify)",
+      errors: error.validation,
+    });
+  }
+
+  return reply
+    .status(500)
+    .send({ message: "Erro interno do servidor", debug: error.message });
 };

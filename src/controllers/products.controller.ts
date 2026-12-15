@@ -1,7 +1,8 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import { ProductFilters } from "../types";
-import { getProducts, getProductById } from "../services/products.service";
-import { productFilterSchema } from "../utils/validators";
+import { CreateProduct, ProductFilters } from "../types";
+import { getProducts, getProductById, createProduct } from "../services/products.service";
+import { createProductSchema, productFilterSchema } from "../utils/validators";
+import slugify from "slugify";
 
 export const listProducts = async (
   request: FastifyRequest<{ Querystring: ProductFilters }>,
@@ -18,4 +19,22 @@ export const getProduct = async (
 ) => {
   const product = await getProductById(Number(request.params.id));
   reply.status(200).send(product);
+};
+
+export const createNewProduct = async (
+  request: FastifyRequest<{ Body: CreateProduct }>,
+  reply: FastifyReply,
+) => {
+  const body = request.body;
+
+  body.slug = slugify(body.name, {
+    lower: true,
+    strict: true,
+    locale: "pt",
+  });
+
+  const validate = createProductSchema.parse(body);
+  await createProduct(validate);
+
+  reply.status(201).send({ message: "Produto criado com sucesso" });
 };
