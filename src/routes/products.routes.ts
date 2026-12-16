@@ -1,6 +1,7 @@
 import { FastifyInstance } from "fastify";
 import {
   createNewProduct,
+  deleteExistingProduct,
   getProduct,
   listProducts,
   updateExistingProduct,
@@ -229,5 +230,42 @@ export default async function productRoutes(fastify: FastifyInstance) {
       },
     },
     updateExistingProduct,
+  );
+  fastify.delete(
+    "/:id",
+    {
+      schema: {
+        tags: ["Products"],
+        description: "Deletar um produto",
+        params: {
+          type: "object",
+          properties: {
+            id: { type: "number", description: "ID do produto" },
+          },
+          required: ["id"],
+        },
+        response: {
+          204: {
+            description: "Produto deletado com sucesso",
+            type: "null",
+          },
+          404: {
+            description: "Produto não encontrado",
+            type: "object",
+            properties: {
+              message: { type: "string" },
+            },
+          },
+          500: {
+            description: "Erro interno do servidor",
+            type: "object",
+            properties: {
+              message: { type: "string" },
+            },
+          },
+        },
+      },
+    },
+    deleteExistingProduct,
   );
 }

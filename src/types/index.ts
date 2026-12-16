@@ -35,10 +35,10 @@ export interface CreateProduct {
 }
 
 export interface UpdateProduct extends Partial<CreateProduct> {
-  name?: string,
-  description?: string,
-  price?: number,
-  slug?: string,
-  stock?: number,
-  active?: boolean
+  name?: string;
+  description?: string;
+  price?: number;
+  slug?: string;
+  stock?: number;
+  active?: boolean;
 }

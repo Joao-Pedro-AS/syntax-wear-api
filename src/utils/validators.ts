@@ -62,3 +62,7 @@ export const updateProductSchema = z.object({
   active: z.boolean().optional(),
   images: z.array(z.string()).optional(),
 });
+
+export const deleteProductSchema = z.object({
+  id: z.number().int().min(1, "ID inválido"),
+});
