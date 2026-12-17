@@ -24,6 +24,15 @@ enum Role {
   ADMIN
 }
 
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String
+  slug        String    @unique
+  description String?
+  active      Boolean   @default(true)
+  products    Product[]
+}
+
 model Product {
   id          Int      @id @default(autoincrement())
   name        String
@@ -37,4 +46,8 @@ model Product {
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  categoryId  Int
+  category    Category @relation(fields: [categoryId], references: [id])
+
+  @@index([categoryId])
 }

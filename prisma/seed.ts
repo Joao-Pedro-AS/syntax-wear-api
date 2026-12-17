@@ -12,6 +12,29 @@ const adapter = new PrismaPg({ connectionString });
 
 const prisma = new PrismaClient({ adapter });
 
+const categories = [
+  {
+    name: "Tênis",
+    slug: "tenis",
+    description: "Tênis casuais e esportivos.",
+  },
+  {
+    name: "Sapatos",
+    slug: "sapatos",
+    description: "Sapatos sociais e clássicos.",
+  },
+  {
+    name: "Sandálias",
+    slug: "sandalias",
+    description: "Sandálias e calçados confortáveis.",
+  },
+  {
+    name: "Outros",
+    slug: "outros",
+    description: "Produtos sem uma categoria específica.",
+  },
+];
+
 const products = [
   {
     name: "Tênis Urban Classic",
@@ -127,11 +150,59 @@ const products = [
   },
 ];
 
+const getCategorySlug = (productSlug: string) => {
+  if (productSlug.startsWith("sapato-")) {
+    return "sapatos";
+  }
+
+  if (productSlug.startsWith("sandalia-")) {
+    return "sandalias";
+  }
+
+  if (productSlug.startsWith("tenis-")) {
+    return "tenis";
+  }
+
+  return "outros";
+};
+
 async function main() {
+  const categoryIds = new Map<string, number>();
+
+  for (const category of categories) {
+    const savedCategory = await prisma.category.upsert({
+      where: { slug: category.slug },
+      update: {
+        name: category.name,
+        description: category.description,
+      },
+      create: category,
+    });
+
+    categoryIds.set(category.slug, savedCategory.id);
+  }
+
+  const productsWithCategories = products.map((product) => {
+    const categoryId = categoryIds.get(getCategorySlug(product.slug));
+
+    if (categoryId === undefined) {
+      throw new Error(`Categoria não encontrada para o produto "${product.slug}".`);
+    }
+
+    return { ...product, categoryId };
+  });
+
   const result = await prisma.product.createMany({
-    data: products,
+    data: productsWithCategories,
     skipDuplicates: true,
   });
+
+  for (const product of productsWithCategories) {
+    await prisma.product.update({
+      where: { slug: product.slug },
+      data: { categoryId: product.categoryId },
+    });
+  }
 
   console.log(`${result.count} produtos cadastrados com sucesso.`);
 }
