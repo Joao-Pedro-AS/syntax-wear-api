@@ -9,7 +9,7 @@ import {
 import { authenticate } from "../middlewares/auth.middleware";
 
 export default async function productRoutes(fastify: FastifyInstance) {
-  fastify.addHook("onRequest", authenticate);
+  // fastify.addHook("onRequest", authenticate);
   fastify.get(
     "/",
     {
@@ -18,22 +18,46 @@ export default async function productRoutes(fastify: FastifyInstance) {
         description: "Lista produtos com filtros opcionais",
         response: {
           200: {
-            description: "Lista de produtos",
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                id: { type: "string" },
-                name: { type: "string" },
-                description: { type: "string" },
-                price: { type: "number" },
-                colors: {
-                  type: "array",
-                  items: { type: "string" },
+            description: "Lista paginada de produtos",
+            type: "object",
+            properties: {
+              data: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    id: { type: "integer" },
+                    name: { type: "string" },
+                    slug: { type: "string" },
+                    description: { type: "string", nullable: true },
+                    price: { type: "number" },
+                    colors: {
+                      type: "array",
+                      items: {},
+                      nullable: true,
+                    },
+                    images: {
+                      type: "array",
+                      items: {},
+                      nullable: true,
+                    },
+                    sizes: {
+                      type: "array",
+                      items: {},
+                      nullable: true,
+                    },
+                    stock: { type: "integer" },
+                    active: { type: "boolean" },
+                    createdAt: { type: "string", format: "date-time" },
+                    updatedAt: { type: "string", format: "date-time" },
+                    categoryId: { type: "number" },
+                  },
                 },
-                createdAt: { type: "string", format: "date-time" },
-                updatedAt: { type: "string", format: "date-time" },
               },
+              total: { type: "integer" },
+              page: { type: "integer" },
+              limit: { type: "integer" },
+              totalPages: { type: "integer" },
             },
           },
           400: {
@@ -59,6 +83,7 @@ export default async function productRoutes(fastify: FastifyInstance) {
             minPrice: { type: "number" },
             maxPrice: { type: "number" },
             search: { type: "string" },
+            categoryId: { type: "number" },
             sortBy: { type: "string", enum: ["price", "name", "createdAt"] },
             sortOrder: { type: "string", enum: ["asc", "desc"] },
           },
@@ -100,6 +125,14 @@ export default async function productRoutes(fastify: FastifyInstance) {
               slug: { type: "string" },
               active: { type: "boolean" },
               updateAt: { type: "string", format: "date-time" },
+              categoryId: { type: "number" },
+              category: {
+                type: "object",
+                properties: {
+                  id: { type: "number" },
+                  name: { type: "string" },
+                },
+              },
             },
           },
           400: {
@@ -127,26 +160,60 @@ export default async function productRoutes(fastify: FastifyInstance) {
       schema: {
         tags: ["Products"],
         description: "Criar um novo produto",
-        required: ["name", "description", "price", "slug", "active", "stock"],
         body: {
           type: "object",
+          required: ["name", "description", "price", "categoryId"],
           properties: {
-            name: { type: "string" },
-            description: { type: "string" },
-            price: { type: "number" },
-            active: { type: "boolean" },
-            stock: { type: "number" },
+            name: { type: "string", description: "Nome do produto" },
+            description: {
+              type: "string",
+              description: "Descrição do produto",
+            },
+            price: { type: "number", description: "Preço do produto" },
+            categoryId: {
+              type: "number",
+              description: "ID da categoria do produto",
+            },
+            stock: { type: "number", description: "Quantidade em estoque" },
+            active: { type: "boolean", description: "Produto ativo" },
             colors: {
               type: "array",
               items: { type: "string" },
+              description: "Cores disponíveis",
             },
             images: {
               type: "array",
               items: { type: "string" },
+              description: "URLs das imagens",
             },
             sizes: {
               type: "array",
               items: { type: "string" },
+              description: "Tamanhos disponíveis",
+            },
+          },
+        },
+        response: {
+          201: {
+            description: "Produto criado com sucesso",
+            type: "object",
+            properties: {
+              message: { type: "string" },
+            },
+          },
+          400: {
+            description: "Erro de validação",
+            type: "object",
+            properties: {
+              message: { type: "string" },
+              errors: { type: "object" },
+            },
+          },
+          500: {
+            description: "Erro interno do servidor",
+            type: "object",
+            properties: {
+              message: { type: "string" },
             },
           },
         },
@@ -174,6 +241,7 @@ export default async function productRoutes(fastify: FastifyInstance) {
             name: { type: "string" },
             description: { type: "string" },
             price: { type: "number" },
+            categoryId: { type: "number" },
             active: { type: "boolean" },
             stock: { type: "number" },
             colors: {

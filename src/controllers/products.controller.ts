@@ -10,7 +10,7 @@ import {
 import {
   createProductSchema,
   deleteProductSchema,
-  productFilterSchema,
+  productFiltersSchema,
   updateProductSchema,
 } from "../utils/validators";
 import slugify from "slugify";
@@ -19,7 +19,7 @@ export const listProducts = async (
   request: FastifyRequest<{ Querystring: ProductFilters }>,
   reply: FastifyReply,
 ) => {
-  const filters = productFilterSchema.parse(request.query);
+  const filters = productFiltersSchema.parse(request.query);
   const result = await getProducts(filters as ProductFilters);
   reply.status(200).send(result);
 };
@@ -83,4 +83,6 @@ export const deleteExistingProduct = async (
   const validate = deleteProductSchema.parse({ id });
 
   await deleteProduct(validate.id);
+
+  reply.status(204).send();
 };

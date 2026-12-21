@@ -30,6 +30,8 @@ model Category {
   slug        String    @unique
   description String?
   active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
   products    Product[]
 }
 
@@ -46,8 +48,6 @@ model Product {
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  categoryId  Int
   category    Category @relation(fields: [categoryId], references: [id])
-
-  @@index([categoryId])
+  categoryId  Int
 }
