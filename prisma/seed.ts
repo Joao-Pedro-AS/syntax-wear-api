@@ -1,4 +1,6 @@
 import "dotenv/config";
+import { randomBytes } from "node:crypto";
+import bcrypt from "bcrypt";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
@@ -43,7 +45,7 @@ const products = [
     price: "249.90",
     colors: ["Preto", "Branco"],
     images: ["/images/products/urban-classic.jpg"],
-    sizes: [38, 39, 40, 41, 42, 43],
+    sizes: ["38", "39", "40", "41", "42", "43"],
     stock: 25,
     active: true,
   },
@@ -54,7 +56,7 @@ const products = [
     price: "329.90",
     colors: ["Cinza", "Preto"],
     images: ["/images/products/street-runner.jpg"],
-    sizes: [37, 38, 39, 40, 41, 42],
+    sizes: ["37", "38", "39", "40", "41", "42"],
     stock: 18,
     active: true,
   },
@@ -65,7 +67,7 @@ const products = [
     price: "219.90",
     colors: ["Branco"],
     images: ["/images/products/essential-white.jpg"],
-    sizes: [37, 38, 39, 40, 41, 42, 43],
+    sizes: ["37", "38", "39", "40", "41", "42", "43"],
     stock: 30,
     active: true,
   },
@@ -77,7 +79,7 @@ const products = [
     price: "399.90",
     colors: ["Azul", "Preto"],
     images: ["/images/products/performance-pro.jpg"],
-    sizes: [38, 39, 40, 41, 42, 43],
+    sizes: ["38", "39", "40", "41", "42", "43"],
     stock: 12,
     active: true,
   },
@@ -88,7 +90,7 @@ const products = [
     price: "279.90",
     colors: ["Bege", "Marrom"],
     images: ["/images/products/casual-vintage.jpg"],
-    sizes: [37, 38, 39, 40, 41, 42],
+    sizes: ["37", "38", "39", "40", "41", "42"],
     stock: 20,
     active: true,
   },
@@ -99,7 +101,7 @@ const products = [
     price: "459.90",
     colors: ["Preto", "Marrom"],
     images: ["/images/products/social-oxford.jpg"],
-    sizes: [38, 39, 40, 41, 42, 43, 44],
+    sizes: ["38", "39", "40", "41", "42", "43", "44"],
     stock: 15,
     active: true,
   },
@@ -110,7 +112,7 @@ const products = [
     price: "499.90",
     colors: ["Preto", "Café"],
     images: ["/images/products/derby-premium.jpg"],
-    sizes: [38, 39, 40, 41, 42, 43],
+    sizes: ["38", "39", "40", "41", "42", "43"],
     stock: 10,
     active: true,
   },
@@ -121,7 +123,7 @@ const products = [
     price: "139.90",
     colors: ["Preto", "Caramelo"],
     images: ["/images/products/sandalia-comfort.jpg"],
-    sizes: [37, 38, 39, 40, 41, 42],
+    sizes: ["37", "38", "39", "40", "41", "42"],
     stock: 22,
     active: true,
   },
@@ -132,7 +134,7 @@ const products = [
     price: "99.90",
     colors: ["Preto", "Branco", "Cinza"],
     images: ["/images/products/slide-urban.jpg"],
-    sizes: [37, 38, 39, 40, 41, 42, 43],
+    sizes: ["37", "38", "39", "40", "41", "42", "43"],
     stock: 35,
     active: true,
   },
@@ -144,7 +146,7 @@ const products = [
     price: "369.90",
     colors: ["Branco", "Preto"],
     images: ["/images/products/minimal-leather.jpg"],
-    sizes: [38, 39, 40, 41, 42, 43],
+    sizes: ["38", "39", "40", "41", "42", "43"],
     stock: 14,
     active: true,
   },
@@ -200,24 +202,46 @@ async function main() {
   for (const product of productsWithCategories) {
     await prisma.product.update({
       where: { slug: product.slug },
-      data: { categoryId: product.categoryId },
+      data: {
+        categoryId: product.categoryId,
+        sizes: product.sizes,
+      },
     });
   }
 
   console.log(`${result.count} produtos cadastrados com sucesso.`);
 
-  const seededOrderIds = [1001, 1002, 1003];
+  const seededOrderUser = await prisma.user.upsert({
+    where: { email: "seed.orders@syntaxwear.local" },
+    update: {
+      firstName: "Seed",
+      lastName: "Orders",
+    },
+    create: {
+      firstName: "Seed",
+      lastName: "Orders",
+      email: "seed.orders@syntaxwear.local",
+      passwordHash: await bcrypt.hash(randomBytes(32).toString("hex"), 10),
+    },
+  });
 
-  await prisma.orderItem.deleteMany({
-    where: { orderId: { in: seededOrderIds } },
+  const existingSeedOrders = await prisma.order.findMany({
+    where: { userId: seededOrderUser.id },
+    select: { id: true },
   });
-  await prisma.order.deleteMany({
-    where: { id: { in: seededOrderIds } },
-  });
+  const existingSeedOrderIds = existingSeedOrders.map((order) => order.id);
+
+  if (existingSeedOrderIds.length > 0) {
+    await prisma.orderItem.deleteMany({
+      where: { orderId: { in: existingSeedOrderIds } },
+    });
+    await prisma.order.deleteMany({
+      where: { id: { in: existingSeedOrderIds } },
+    });
+  }
 
   const seedOrders = [
     {
-      id: 1001,
       status: "PENDING" as const,
       paymentMethod: "pix",
       shippingAddress: {
@@ -226,7 +250,7 @@ async function main() {
         neighborhood: "Centro",
         city: "São Paulo",
         state: "SP",
-        postalCode: "01001-000",
+        cep: "01001000",
       },
       items: [
         { productSlug: "tenis-urban-classic", quantity: 1, size: "40" },
@@ -234,7 +258,6 @@ async function main() {
       ],
     },
     {
-      id: 1002,
       status: "PAID" as const,
       paymentMethod: "credit_card",
       shippingAddress: {
@@ -243,7 +266,7 @@ async function main() {
         neighborhood: "Jardim América",
         city: "Rio de Janeiro",
         state: "RJ",
-        postalCode: "20040-001",
+        cep: "20040001",
       },
       items: [
         { productSlug: "sapato-social-oxford", quantity: 1, size: "42" },
@@ -251,7 +274,6 @@ async function main() {
       ],
     },
     {
-      id: 1003,
       status: "DELIVERED" as const,
       paymentMethod: "boleto",
       shippingAddress: {
@@ -260,7 +282,7 @@ async function main() {
         neighborhood: "Centro",
         city: "Curitiba",
         state: "PR",
-        postalCode: "80010-000",
+        cep: "80010000",
       },
       items: [
         { productSlug: "tenis-performance-pro", quantity: 1, size: "41" },
@@ -297,7 +319,7 @@ async function main() {
 
     await prisma.order.create({
       data: {
-        id: seedOrder.id,
+        userId: seededOrderUser.id,
         total: total.toFixed(2),
         status: seedOrder.status,
         shippingAddress: seedOrder.shippingAddress,

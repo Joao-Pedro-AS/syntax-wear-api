@@ -2,7 +2,7 @@
 
 // ESM
 import "dotenv/config";
-import Fastify, { FastifyError } from "fastify";
+import Fastify from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import productRoutes from "./routes/products.routes";
@@ -12,6 +12,7 @@ import scalar from "@scalar/fastify-api-reference";
 import jwt from "@fastify/jwt";
 import authRoutes from "./routes/auth.routes";
 import { errorHandler } from "./middlewares/error.middleware";
+import orderRoutes from "./routes/orders.routes";
 
 const PORT = parseInt(process.env.PORT ?? "3000");
 
@@ -70,6 +71,8 @@ fastify.register(scalar, {
 fastify.register(productRoutes, { prefix: "/products" });
 
 fastify.register(categoryRoutes, { prefix: "/categories" });
+
+fastify.register(orderRoutes, { prefix: "/orders" });
 
 fastify.register(authRoutes, { prefix: "/auth" });
 

@@ -1,5 +1,6 @@
 import { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import z, { ZodError } from "zod";
+import { HttpError } from "../utils/http-error";
 
 export const errorHandler = (
   error: FastifyError,
@@ -18,6 +19,10 @@ export const errorHandler = (
       message: "Erro na validação (fastify)",
       errors: error.validation,
     });
+  }
+
+  if (error instanceof HttpError) {
+    return reply.status(error.statusCode).send({ message: error.message });
   }
 
   return reply
