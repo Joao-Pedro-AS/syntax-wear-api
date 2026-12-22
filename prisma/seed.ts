@@ -205,6 +205,115 @@ async function main() {
   }
 
   console.log(`${result.count} produtos cadastrados com sucesso.`);
+
+  const seededOrderIds = [1001, 1002, 1003];
+
+  await prisma.orderItem.deleteMany({
+    where: { orderId: { in: seededOrderIds } },
+  });
+  await prisma.order.deleteMany({
+    where: { id: { in: seededOrderIds } },
+  });
+
+  const seedOrders = [
+    {
+      id: 1001,
+      status: "PENDING" as const,
+      paymentMethod: "pix",
+      shippingAddress: {
+        street: "Rua das Flores",
+        number: "123",
+        neighborhood: "Centro",
+        city: "São Paulo",
+        state: "SP",
+        postalCode: "01001-000",
+      },
+      items: [
+        { productSlug: "tenis-urban-classic", quantity: 1, size: "40" },
+        { productSlug: "sandalia-comfort", quantity: 2, size: "38" },
+      ],
+    },
+    {
+      id: 1002,
+      status: "PAID" as const,
+      paymentMethod: "credit_card",
+      shippingAddress: {
+        street: "Avenida Brasil",
+        number: "456",
+        neighborhood: "Jardim América",
+        city: "Rio de Janeiro",
+        state: "RJ",
+        postalCode: "20040-001",
+      },
+      items: [
+        { productSlug: "sapato-social-oxford", quantity: 1, size: "42" },
+        { productSlug: "tenis-essential-white", quantity: 1, size: "39" },
+      ],
+    },
+    {
+      id: 1003,
+      status: "DELIVERED" as const,
+      paymentMethod: "boleto",
+      shippingAddress: {
+        street: "Rua Independência",
+        number: "789",
+        neighborhood: "Centro",
+        city: "Curitiba",
+        state: "PR",
+        postalCode: "80010-000",
+      },
+      items: [
+        { productSlug: "tenis-performance-pro", quantity: 1, size: "41" },
+      ],
+    },
+  ];
+
+  let seededItemsCount = 0;
+
+  for (const seedOrder of seedOrders) {
+    const orderItems = [];
+
+    for (const item of seedOrder.items) {
+      const product = await prisma.product.findUnique({
+        where: { slug: item.productSlug },
+      });
+
+      if (!product) {
+        throw new Error(`Produto não encontrado para o pedido: "${item.productSlug}".`);
+      }
+
+      orderItems.push({
+        productId: product.id,
+        price: product.price,
+        quantity: item.quantity,
+        size: item.size,
+      });
+    }
+
+    const total = orderItems.reduce(
+      (sum, item) => sum + Number(item.price) * item.quantity,
+      0,
+    );
+
+    await prisma.order.create({
+      data: {
+        id: seedOrder.id,
+        total: total.toFixed(2),
+        status: seedOrder.status,
+        shippingAddress: seedOrder.shippingAddress,
+        paymentMethod: seedOrder.paymentMethod,
+        items: {
+          create: orderItems,
+        },
+      },
+    });
+
+    seededItemsCount += orderItems.length;
+  }
+
+  console.log(
+    `${seedOrders.length} ordens e ${seededItemsCount} itens de ordem cadastrados com sucesso.`,
+  );
 }
 
 main()

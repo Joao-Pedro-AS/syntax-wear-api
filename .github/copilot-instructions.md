@@ -8,6 +8,8 @@ The implementation currently covers:
 
 - User registration and login through `/auth`.
 - Product listing, retrieval, creation, update, and soft deletion through `/products`.
+- Category listing, retrieval, creation, update, and soft deletion through `/categories`.
+- A required many-to-one relationship from `Product` to `Category`; product listing supports a `categoryId` filter, and product lookup by ID includes its category.
 - Swagger/OpenAPI generation and the Scalar UI at `/api-docs`.
 - PostgreSQL access through the shared Prisma client.
 
@@ -66,10 +68,13 @@ Route prefixes are registered in `src/app.ts`:
 
 - `/auth/*` from `src/routes/auth.routes.ts`
 - `/products/*` from `src/routes/products.routes.ts`
+- `/categories/*` from `src/routes/categories.routes.ts`
 
-The product route module has an `onRequest` JWT hook on every product endpoint. The auth routes are public.
+Auth routes are public. The `authenticate` middleware in `src/middlewares/auth.middleware.ts` verifies JWTs. The route-level `onRequest` hooks in both `products.routes.ts` and `categories.routes.ts` are currently commented out, so those routes do not actively enforce authentication even though category OpenAPI schemas declare `bearerAuth`. Check the actual hook before assuming a route is protected.
 
 Prisma models are in `prisma/schema.prisma`. Seed data is in `prisma/seed.ts`, and migrations are in `prisma/migrations/`.
+
+`Category` has a unique slug, optional description, `active` soft-delete flag, timestamps, and a one-to-many relation to products. `Product.categoryId` is required. The seed upserts the example categories, assigns products by slug prefix, and updates existing seeded products with their category IDs.
 
 ## Repository conventions
 
@@ -78,9 +83,12 @@ Prisma models are in `prisma/schema.prisma`. Seed data is in `prisma/seed.ts`, a
 - Use Zod schemas for input validation. Some route schemas also duplicate JSON/OpenAPI schemas for Fastify and Swagger; update both when changing a public endpoint contract.
 - Authenticate protected routes with `authenticate` from `src/middlewares/auth.middleware.ts`. This middleware uses `request.jwtVerify()` and returns `401` for invalid or expired tokens.
 - Use `src/middlewares/error.middleware.ts` for cross-cutting error responses. Zod and Fastify validation errors have dedicated `400` responses; unexpected errors use the existing `500` response shape.
-- Prisma models use integer IDs and unique slugs for products. Product slugs are generated in controllers with `slugify` using lowercase, strict mode, and the Portuguese locale.
-- Product deletion is soft deletion: `deleteProduct` sets `active=false` rather than removing the row.
+- Prisma models use integer IDs and unique slugs for products and categories. Product and category slugs are generated in controllers with `slugify` using lowercase, strict mode, and the Portuguese locale.
+- Product and category deletion are soft deletions (`active=false`). `deleteCategory` also deactivates all related products.
 - Product list queries support pagination and filtering in `src/services/products.service.ts`; preserve the returned shape of `{ data, total, page, limit, totalPages }`.
+- Category listing in `src/services/categories.service.ts` uses the same paginated response shape, filters to active categories, and optionally searches names case-insensitively. `getCategoryById` looks up by ID and throws when no record exists.
+- `getProductById` includes the related category; keep the Fastify response schema in `src/routes/products.routes.ts` aligned with that returned object, including `categoryId`.
+- When changing a Fastify response schema, match the actual controller/service return shape. Fastify serializes responses against these schemas, so incorrect types or object shapes can fail at response time.
 - Authentication stores bcrypt password hashes in `passwordHash`. Registration currently assigns `role: "USER"`; the Prisma `Role` enum is `USER` or `ADMIN`.
 - JWT payloads contain `userId`. If adding role authorization, enforce it in middleware rather than duplicating checks in services.
 - Prisma decimals, JSON fields, and arrays must be kept aligned across `prisma/schema.prisma`, `src/types/index.ts`, Zod schemas, and Fastify response schemas.
