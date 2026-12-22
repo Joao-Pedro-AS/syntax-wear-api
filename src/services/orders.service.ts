@@ -99,7 +99,7 @@ export async function getOrderById(id: number) {
 }
 
 export async function createOrder(data: CreateOrder) {
-  if (data.userId !== undefined) {
+  if (data.userId !== undefined && data.userId !== null) {
     const user = await prisma.user.findUnique({
       where: { id: data.userId },
       select: { id: true },
